@@ -75,8 +75,7 @@ function ArchitectureDiagram() {
         </svg>
       </div>
       <figcaption className="section-caption">
-        Everything the policy sees on the robot is computed exactly as in training: same 6 inputs, same 60 Hz rate,
-        same acceleration-to-steps integration.
+        The firmware computes the 6 inputs and integrates the acceleration command the same way the simulation does.
       </figcaption>
     </figure>
   );

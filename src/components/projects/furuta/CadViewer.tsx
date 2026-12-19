@@ -179,8 +179,8 @@ function CadViewer() {
         </div>
       )}
       <p className="section-caption">
-        The SolidWorks model, loaded from the same URDF used for training. Drag to orbit, scroll to zoom.
-        The balancing motion is illustrative.
+        My SolidWorks model, loaded from the URDF I trained on. Drag to rotate, scroll to zoom. The balancing
+        animation is illustrative, not recorded.
       </p>
     </div>
   );

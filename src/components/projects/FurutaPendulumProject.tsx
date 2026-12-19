@@ -27,10 +27,10 @@ const PARTS = [
 
 function FurutaPendulumProject() {
   const images: ProjectImage[] = [
-    { src: vidDemo, caption: "First real-world balance test: the RL policy running on the ESP32.", type: 'video' },
-    { src: imgIsaacLab, caption: "PPO policy replay in Isaac Lab (training ran 4,096 pendulums in parallel)." },
-    { src: imgMotorLimits, caption: "Browser-based hardware test mapping the stepper's real speed and acceleration limits." },
-    { src: imgWiring, caption: "Arduino Nano ESP32 and A4988 stepper driver wiring." },
+    { src: vidDemo, caption: "The policy balancing the real pendulum on the ESP32.", type: 'video' },
+    { src: imgIsaacLab, caption: "Policy replay in Isaac Lab. Training ran 4,096 pendulums in parallel." },
+    { src: imgMotorLimits, caption: "My browser-based hardware test, mapping where the stepper starts skipping steps." },
+    { src: imgWiring, caption: "Nano ESP32 and A4988 on the breadboard." },
     { src: imgFEAStress, caption: "SolidWorks SimulationXpress: von Mises stress on the PLA part (min FOS 18.2)." },
     { src: imgFEADisplacement, caption: "FEA displacement: 0.18 mm peak deflection." },
     { src: vidFEA, caption: "FEA deformation animation.", type: 'video' }
@@ -40,8 +40,8 @@ function FurutaPendulumProject() {
     <ProjectDetail
       title="Reinforcement Learning Furuta Pendulum"
       timeline="2026 — Present"
-      background="Can a policy trained entirely in simulation balance a real, low-cost rotary pendulum? A sim-to-real study in reinforcement learning."
-      description="Rotary inverted (Furuta) pendulum designed in SolidWorks and balanced by a PPO policy trained in NVIDIA Isaac Lab, then exported to C and run at 60 Hz on an Arduino Nano ESP32 driving a NEMA 17 stepper. The simulation models the real hardware: stepper torque limits, lost steps, encoder resolution, motor delay, and randomized physics."
+      background="A rotary inverted pendulum balanced by a neural network trained only in simulation."
+      description="I designed a Furuta pendulum in SolidWorks, trained a PPO policy to balance it in NVIDIA Isaac Lab, and run that policy at 60 Hz on an Arduino Nano ESP32 driving a NEMA 17 stepper. The simulation models the hardware's limits: stepper torque, lost steps, encoder resolution and motor delay."
       technologies={[
         "Isaac Lab",
         "Isaac Sim",
@@ -57,58 +57,56 @@ function FurutaPendulumProject() {
         "URDF"
       ]}
       features={[
-        "Trained four PPO tasks in Isaac Lab, from ideal physics up to a full stepper-motor model with domain randomization",
-        "Found motor delay to be the key sim-to-real gap: a 33 ms delay dropped success to 0%, and giving the policy its last 2 actions brought it back to 100%",
-        "Final hardware-model policy survives 99.7% of randomized 10 s episodes, and 99.3% with pushes 3× more often than in training",
-        "Exported the network to C for the ESP32: outputs match PyTorch to 1e-6, and inference takes about 1 ms of each 16.7 ms control step",
-        "Measured the real motor's limits (~50 rad/s², 9 rad/s) with a custom hardware test and retrained the policy within them",
-        "First real-world balance held for up to 11.2 s; an encoder zero-offset fix and swing-up are next"
+        "Trained four PPO tasks in Isaac Lab, from ideal physics up to a stepper-motor model with randomized friction, mass, pushes and delay",
+        "Found that a 33 ms motor delay dropped success to 0%, and fixed it by giving the policy its last 2 actions",
+        "The stepper-model policy survives 99.7% of randomized 10 s episodes in simulation",
+        "Exported the network to C: it matches PyTorch to 1e-6 and runs in about 1 ms of each 16.7 ms control step",
+        "Measured the real motor's limits with a hardware test I wrote, then retrained within them",
+        "Balanced the real pendulum for up to 11.2 s"
       ]}
       images={images}
       githubLink="https://github.com/alwinsdon"
     >
       <section className="furuta-section">
-        <h2>Explore the CAD model</h2>
+        <h2>CAD model</h2>
         <Suspense fallback={<div className="cad-canvas cad-placeholder">Loading 3D viewer…</div>}>
           <CadViewer />
         </Suspense>
       </section>
 
       <section className="furuta-section">
-        <h2>How it fits together</h2>
+        <h2>System overview</h2>
         <p>
-          The pendulum goes from CAD to a simulated robot to a trained policy, and the same policy runs unchanged
-          on the microcontroller. Measurements from the real hardware feed back into the simulation.
+          I train in simulation, export the weights to C, and run the same network on the ESP32. When the real
+          motor turned out weaker than modeled, its measured limits went back into the simulation.
         </p>
         <ArchitectureDiagram />
       </section>
 
       <section className="furuta-section">
-        <h2>The 33 ms delay: finding the sim-to-real gap</h2>
+        <h2>The 33 ms motor delay</h2>
         <p>
-          The policy acts at 60 Hz, so one control step is 16.7 ms. On real hardware a command doesn't reach the
-          motor instantly, so the simulation delays each command by 0, 1 or 2 steps. A policy trained with every
-          real-world effect randomized at once plateaued at about 60% survival. Instead of tuning blindly, I tested
-          each effect on its own over 2,048 simulated pendulums:
+          The policy runs at 60 Hz, so one control step is 16.7 ms. To model a real motor, the simulation can delay
+          each command by up to 2 steps. My robust policy, trained with every randomization on, stalled at about 60%
+          survival. I tested each randomization on its own over 2,048 simulated pendulums, and only one mattered:
         </p>
         <DelayChart />
-        <h3>Why it failed</h3>
+        <h3>Why</h3>
         <p>
-          With a 2-step delay there are always two commands sent but not yet applied. The policy only saw the
-          pendulum and arm angles and speeds, so two moments that looked identical could have opposite commands about
-          to land. It was steering a car whose wheel responds late, without remembering which way it had just turned
-          it. More training can't fix that, because the information isn't in the inputs.
+          With a 2-step delay, two commands are always still on their way to the motor. The policy saw the angles
+          and speeds but not those pending commands, so it couldn't predict what the arm was about to do. More
+          training doesn't help when the information isn't in the inputs.
         </p>
-        <h3>The fix</h3>
+        <h3>Fix</h3>
         <p>
-          I added the policy's last 2 actions to its inputs (4 → 6), one for each step of maximum delay. Now it knows
-          every command still in flight, and survival at 33 ms went from <strong>0% to 100%</strong>.
+          I added the last 2 actions to the observation, one per step of delay (4 inputs to 6). Survival at 33 ms
+          went from 0% to 100%.
         </p>
-        <h3>What it meant for the hardware</h3>
+        <h3>On the hardware</h3>
         <p>
-          The hardware policy, trained for delays up to 17 ms, survives only 0.7% of episodes at 33 ms. So the real
-          loop has to close within one control step. On the ESP32 the network takes about 1 ms of the 16.7 ms budget
-          with no loop overruns, and the firmware builds the same 6 inputs the policy saw in training.
+          The stepper policy was trained with up to 17 ms of delay and survives only 0.7% of episodes at 33 ms, so
+          the firmware has to close the loop within one step. Inference takes about 1 ms on the ESP32, and the
+          firmware builds the same 6 inputs the policy was trained on.
         </p>
       </section>
 
@@ -130,12 +128,20 @@ function FurutaPendulumProject() {
       </section>
 
       <section className="furuta-section">
-        <h2>Engineering challenges</h2>
+        <h2>Other problems I ran into</h2>
         <ul className="results-list">
-          <li><strong>Motor delay.</strong> A 33 ms delay made every policy fail; feeding back the last 2 actions fixed it (above).</li>
-          <li><strong>A weaker motor than its specs.</strong> The real arm skipped steps at 75 rad/s², about a tenth of the modeled torque. A browser-based test mapped the safe speed and acceleration, and the policy was retrained within them (40 rad/s², 7 rad/s).</li>
-          <li><strong>Encoder zero offset.</strong> The encoder zeroes with the pendulum hanging, but shaft friction held it 2.2° off vertical, and the arm slowly walked to its limit. The policy was retrained with a randomized ±3° zero error.</li>
-          <li><strong>CAD to simulation.</strong> The CAD pose had the rod leaning 23.35°, so the URDF rotates it so 0 rad is exactly upright.</li>
+          <li>
+            The stepper was much weaker than its spec. The arm skipped steps at 75 rad/s², roughly a tenth of the
+            torque I had modeled, so I wrote a test page to map where it slips and retrained at 40 rad/s² and 7 rad/s.
+          </li>
+          <li>
+            The encoder zeroes at power-up with the pendulum hanging, but shaft friction held it 2.2° off vertical, and
+            on the first real test the arm slowly drifted to its limit. I'm now testing a policy trained with a random
+            ±3° zero error.
+          </li>
+          <li>
+            The CAD export had the rod leaning 23.35°, so I rotated it in the URDF to make 0 rad upright.
+          </li>
         </ul>
       </section>
     </ProjectDetail>
