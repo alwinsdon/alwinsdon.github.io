@@ -1,0 +1,395 @@
+// Furuta pendulum page: 3D viewer, diagrams, delay chart. Colors follow ProjectDetail.scss.
+$surface: rgba(22, 27, 34, 0.6);
+$border: rgba(139, 92, 246, 0.08);
+$accent: #8b5cf6;
+$text: #e6edf3;
+$text-muted: #8b8b9e;
+$text-body: #b0b8c4;
+
+.project-detail-container .furuta-section {
+  margin-bottom: 48px;
+  background: $surface;
+  border: 1px solid $border;
+  padding: 28px 32px;
+  border-radius: 16px;
+
+  h2 {
+    font-size: 1.3rem;
+    margin: 0 0 16px;
+    color: #f0f0f5;
+    font-weight: 600;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    margin: 28px 0 8px;
+    color: #f0f0f5;
+    font-weight: 600;
+  }
+
+  p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: $text-body;
+    margin: 0 0 16px;
+  }
+
+  strong {
+    color: #f0f0f5;
+  }
+
+  .section-caption {
+    font-size: 0.85rem;
+    color: $text-muted;
+    margin: 12px 0 0;
+    line-height: 1.5;
+  }
+
+  // 3D viewer
+  .cad-canvas {
+    position: relative;
+    width: 100%;
+    height: 460px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #1c1f2e 0%, #0d1117 75%);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  .cad-placeholder,
+  .cad-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $text-muted;
+    font-size: 0.9rem;
+  }
+
+  .cad-loading {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .cad-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .cad-toggle {
+    display: inline-flex;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 10px;
+    overflow: hidden;
+
+    button {
+      background: transparent;
+      border: none;
+      color: $text-body;
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+
+      &.active {
+        background: rgba(139, 92, 246, 0.25);
+        color: #f0f0f5;
+      }
+
+      &:hover:not(.active) {
+        background: rgba(139, 92, 246, 0.1);
+      }
+    }
+  }
+
+  .cad-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: $text-body;
+    cursor: pointer;
+
+    input {
+      accent-color: $accent;
+    }
+  }
+
+  .cad-sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px 24px;
+    margin-top: 14px;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: $text-body;
+
+      span {
+        color: $text-muted;
+      }
+    }
+
+    input[type="range"] {
+      accent-color: $accent;
+      width: 100%;
+    }
+  }
+
+  // SVG diagrams
+  .diagram {
+    margin: 8px 0 0;
+  }
+
+  .diagram-scroll {
+    overflow-x: auto;
+
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+  }
+
+  .part {
+    fill: #161b22;
+    stroke: #3b3f58;
+    stroke-width: 1.5;
+  }
+
+  .part-accent {
+    stroke: $accent;
+  }
+
+  .part-title {
+    fill: $text;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .pin-label {
+    fill: $text-body;
+    font-size: 12px;
+  }
+
+  .muted-label {
+    fill: $text-muted;
+    font-size: 11px;
+  }
+
+  .lane-title {
+    fill: #a78bfa;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .w {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .w-v12 { stroke: #f87171; }
+  .w-v33 { stroke: #fbbf24; }
+  .w-gnd { stroke: #8b949e; }
+  .w-sig { stroke: #a78bfa; }
+  .w-coil { stroke: #38bdf8; }
+
+  .node {
+    fill: $text;
+  }
+
+  .tag {
+    fill: #0d1117;
+    stroke-width: 1.5;
+  }
+
+  .tag-v12 { stroke: #f87171; }
+  .tag-v33 { stroke: #fbbf24; }
+
+  .tag-text {
+    fill: $text;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .motor-icon {
+    fill: none;
+    stroke: #38bdf8;
+    stroke-width: 2;
+  }
+
+  .arrow {
+    fill: none;
+    stroke: #6b7280;
+    stroke-width: 1.8;
+  }
+
+  .arrow-dashed {
+    stroke: $accent;
+    stroke-dasharray: 6 5;
+  }
+
+  .arrowhead {
+    fill: #9ca3af;
+  }
+
+  .pill {
+    fill: #0d1117;
+    stroke: #3b3f58;
+  }
+
+  // delay chart
+  .delay-chart {
+    margin: 8px 0 24px;
+  }
+
+  .chart-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text;
+    margin-bottom: 14px;
+  }
+
+  .chart-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .chart-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(150px, 260px) 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    outline: none;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(139, 92, 246, 0.08);
+    }
+  }
+
+  .chart-row-fix {
+    margin-top: 10px;
+    border-top: 1px dashed rgba(139, 92, 246, 0.25);
+    padding-top: 14px;
+  }
+
+  .chart-label {
+    font-size: 0.85rem;
+    color: $text-body;
+  }
+
+  .chart-track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .chart-bar {
+    height: 16px;
+    max-width: calc(100% - 56px);
+    background: $accent;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .chart-value {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $text;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-tooltip {
+    position: absolute;
+    right: 8px;
+    top: -34px;
+    z-index: 3;
+    padding: 6px 10px;
+    background: #0d1117;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: $text-body;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  // parts table
+  .parts-table-wrap {
+    overflow-x: auto;
+    margin-top: 24px;
+  }
+
+  .parts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+    }
+
+    th {
+      color: $text-muted;
+      font-weight: 500;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      color: $text-body;
+    }
+
+    td:first-child {
+      color: $text;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .project-detail-container .furuta-section {
+    padding: 20px 16px;
+
+    .cad-canvas {
+      height: 340px;
+    }
+
+    .chart-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+
+    .chart-tooltip {
+      white-space: normal;
+      left: 8px;
+    }
+  }
+}
